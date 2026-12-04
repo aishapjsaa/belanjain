@@ -146,17 +146,20 @@ class AuthController extends Controller
 
         }, 3);
 
+        // Keluar dari sesi akun sebelumnya.
         if (Auth::check()) {
-            return view('auth.activation_success', [
-                'accountRole' => 'penjual',
-            ]);
+            Auth::logout();
         }
 
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        // Langsung menuju halaman login.
         return redirect()
             ->route('login')
             ->with(
                 'success',
-                'Akun penjual berhasil diaktifkan. Silakan masuk.'
+                'Aktivasi akun pedagang berhasil! Silakan masuk menggunakan email dan password baru.'
             );
     }
 }

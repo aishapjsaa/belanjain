@@ -92,24 +92,25 @@ class CourierActivationController extends Controller
 
         }, 3);
 
-        // Kurir yang baru aktif dapat menerima
-        // tugas pengiriman yang sedang menunggu.
-
+        // Kurir dapat menerima tugas yang menunggu.
         $dispatcher->assignWaitingForMarket(
             $result['market_id']
         );
 
+        // Keluar dari sesi akun sebelumnya.
         if (Auth::check()) {
-            return view('auth.activation_success', [
-                'accountRole' => 'kurir',
-            ]);
+            Auth::logout();
         }
 
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        // Langsung menuju halaman login.
         return redirect()
             ->route('login')
             ->with(
                 'success',
-                'Akun kurir berhasil diaktifkan. Silakan masuk.'
+                'Aktivasi akun kurir berhasil! Silakan masuk menggunakan email dan password baru.'
             );
     }
 }

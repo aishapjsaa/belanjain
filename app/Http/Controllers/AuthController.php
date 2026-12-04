@@ -40,8 +40,12 @@ class AuthController extends Controller
             'status' => 'active',
         ]);
 
-        return redirect()->route('login')
-            ->with('success', 'Registrasi berhasil, silakan login.');
+        return redirect()
+            ->route('login')
+            ->with(
+                'success',
+                'Registrasi berhasil, silakan login.'
+            );
     }
 
     public function login(Request $request)
@@ -74,6 +78,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -87,12 +92,17 @@ class AuthController extends Controller
             ->first();
 
         abort_unless(
-            $invite && !$invite->used_at && $invite->expires_at->isFuture(),
+            $invite &&
+            !$invite->used_at &&
+            $invite->expires_at->isFuture(),
             404,
             'Undangan sudah tidak berlaku.'
         );
 
-        return view('auth.activate', compact('invite', 'token'));
+        return view(
+            'auth.activate',
+            compact('invite', 'token')
+        );
     }
 
     public function activate(Request $request, string $token)
@@ -101,36 +111,52 @@ class AuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        // Token hanya bisa digunakan sekali; kunci baris agar tidak terjadi aktivasi ganda.
-        $sellerId = DB::transaction(function () use ($data, $token) {
-            $invite = SellerInvitation::where('token_hash', hash('sha256', $token))
+        DB::transaction(function () use ($data, $token) {
+
+            $invite = SellerInvitation::where(
+                'token_hash',
+                hash('sha256', $token)
+            )
                 ->lockForUpdate()
                 ->firstOrFail();
 
             abort_if(
-                $invite->used_at || $invite->expires_at->isPast(),
+                $invite->used_at ||
+                $invite->expires_at->isPast(),
                 403,
                 'Undangan sudah tidak berlaku.'
             );
 
             $seller = $invite->seller;
-            abort_unless($seller && $seller->role === 'penjual', 403, 'Akun bukan penjual.');
+
+            abort_unless(
+                $seller && $seller->role === 'penjual',
+                403,
+                'Akun bukan penjual.'
+            );
 
             $seller->update([
                 'password' => Hash::make($data['password']),
                 'status' => 'active',
             ]);
 
-            $invite->update(['used_at' => now()]);
+            $invite->update([
+                'used_at' => now(),
+            ]);
 
-            return $seller->id;
         }, 3);
 
-        // Untuk demo di satu browser: ganti sesi Admin menjadi akun penjual yang baru aktif.
-        Auth::login(User::findOrFail($sellerId));
-        $request->session()->regenerate();
+        if (Auth::check()) {
+            return view('auth.activation_success', [
+                'accountRole' => 'penjual',
+            ]);
+        }
 
-        return redirect()->route('seller.dashboard')
-            ->with('success', 'Akun penjual berhasil diaktifkan. Selamat datang!');
+        return redirect()
+            ->route('login')
+            ->with(
+                'success',
+                'Akun penjual berhasil diaktifkan. Silakan masuk.'
+            );
     }
 }

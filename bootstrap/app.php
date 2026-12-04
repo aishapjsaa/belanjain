@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Foundation\Application;
@@ -14,8 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withMiddleware(function (Middleware $middleware): void {
 
-        // Middleware untuk membedakan hak akses:
-        // Pelanggan, Penjual, dan Admin.
+        // Mengenali HTTPS dari reverse proxy Railway.
+        $middleware->trustProxies(at: '*');
+
+        // Middleware hak akses Belanjain.
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);

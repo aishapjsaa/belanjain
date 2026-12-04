@@ -22,3 +22,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/public/storage_backup
+*.sql
+.env
+.env.*
+!.env.example

@@ -1,0 +1,10 @@
+Laravel 12: buka bootstrap/app.php (file dari instalasi Laravel).
+Cari bagian:
+    ->withMiddleware(function (Middleware $middleware): void {
+        // tambahkan baris berikut
+    })
+Tambahkan di dalam closure:
+    $middleware->alias([
+        'role' => \App\Http\Middleware\EnsureRole::class,
+    ]);
+Jangan mengganti konfigurasi routing/exceptions yang sudah ada.
